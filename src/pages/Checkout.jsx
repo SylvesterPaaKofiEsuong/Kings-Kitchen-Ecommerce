@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShieldCheck, ShoppingBag } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useCart } from '@/lib/cart-context';
-import { createOrderWithItems, DELIVERY_FEE } from '@/lib/store-data';
+import { createOrderWithItems, DELIVERY_FEE, getDeliveryFee } from '@/lib/store-data';
 import CheckoutBar from '@/components/checkout/CheckoutBar';
 import StepCustomer from '@/components/checkout/StepCustomer';
 import StepFulfilment from '@/components/checkout/StepFulfilment';
@@ -36,6 +36,11 @@ export default function Checkout() {
     'Osu Pickup Point — Accra Central'
   );
   const [orderNote, setOrderNote] = useState('');
+  const [deliveryFee, setDeliveryFee] = useState(DELIVERY_FEE);
+
+  useEffect(() => {
+    getDeliveryFee().then(setDeliveryFee);
+  }, []);
 
   if (items.length === 0) {
     return (
@@ -58,7 +63,7 @@ export default function Checkout() {
   }
 
   const isDelivery = fulfillmentType === 'accra_delivery';
-  const shippingFee = isDelivery ? DELIVERY_FEE : 0;
+  const shippingFee = isDelivery ? deliveryFee : 0;
   const subtotal = items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0);
   const total = subtotal + shippingFee;
 
@@ -151,6 +156,7 @@ export default function Checkout() {
                   deliveryAddress={deliveryAddress}
                   pickupLocation={pickupLocation}
                   orderNote={orderNote}
+                  deliveryFee={deliveryFee}
                   savedAddresses={user?.saved_addresses || []}
                   onChange={(updates) => {
                     if (updates.fulfillmentType !== undefined) setFulfillmentType(updates.fulfillmentType);
@@ -179,6 +185,7 @@ export default function Checkout() {
                   deliveryAddress={deliveryAddress}
                   pickupLocation={pickupLocation}
                   orderNote={orderNote}
+                  deliveryFee={deliveryFee}
                   onBack={() => setCurrentStep(1)}
                   onNext={() => setCurrentStep(3)}
                   onEditStep={(step) => setCurrentStep(step)}

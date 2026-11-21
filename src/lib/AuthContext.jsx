@@ -5,62 +5,35 @@ import React, {
   useEffect,
   useState,
 } from 'react';
+import { api, clearAuthStorage, getToken, setRefreshToken, setToken } from '@/lib/api';
 
 const AuthContext = createContext(null);
 
-const STORAGE_KEY = 'kingskitchen_auth_v1';
-const USERS_KEY = 'kingskitchen_users_v1';
+function pickToken(payload) {
+  if (!payload || typeof payload !== 'object') return null;
+  return payload.token || payload.access_token || payload.accessToken || null;
+}
 
-function loadUsers() {
-  try {
-    const data = localStorage.getItem(USERS_KEY) || localStorage.getItem('makings_users_v1');
-    return JSON.parse(data) || [];
-  } catch {
-    return [];
-  }
+function pickUser(payload) {
+  if (!payload || typeof payload !== 'object') return null;
+  if (payload.user) return sanitizeUser(payload.user);
+  if (payload.email || payload.id) return sanitizeUser(payload);
+  return null;
 }
-function saveUsers(users) { localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
-function loadSession() {
-  try {
-    const data = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('makings_auth_v1');
-    return JSON.parse(data);
-  } catch {
-    return null;
-  }
-}
-function saveSession(session) { localStorage.setItem(STORAGE_KEY, JSON.stringify(session)); }
-function clearSession() {
-  localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem('makings_auth_v1');
-}
-const generateId = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
-// Seed an admin user
-function ensureAdminUser() {
-  const users = loadUsers();
-  const existing = users.find(
-    (u) => u.email === 'admin@kingskitchen.com.gh' || u.email === 'admin@makings.com.gh'
-  );
-  if (!existing) {
-    users.push({
-      id: 'user-admin',
-      email: 'admin@kingskitchen.com.gh',
-      password: 'admin123',
-      full_name: "King's Kitchen Admin",
-      role: 'admin',
-      phone: '',
-      saved_addresses: [],
-      created_date: new Date().toISOString(),
-    });
-    saveUsers(users);
-  } else {
-    // Keep updated branding
-    existing.email = 'admin@kingskitchen.com.gh';
-    existing.full_name = "King's Kitchen Admin";
-    saveUsers(users);
-  }
+function sanitizeUser(user) {
+  if (!user) return null;
+  const rest = { ...user };
+  delete rest.password;
+  delete rest.password_hash;
+  delete rest.passwordHash;
+  delete rest.reset_token_hash;
+  delete rest.resetTokenHash;
+  return rest;
 }
-ensureAdminUser();
+function storeRefresh(payload) {
+  if (payload?.refresh_token) setRefreshToken(payload.refresh_token);
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -70,84 +43,90 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState(null);
   const [isLoadingPublicSettings, setIsLoadingPublicSettings] = useState(false);
 
-  const checkUserAuth = useCallback(() => {
-    setIsLoadingAuth(true);
-    const session = loadSession();
-    if (session?.user) {
-      // Refresh from users store (to get latest phone/addresses)
-      const users = loadUsers();
-      const fresh = users.find((u) => u.id === session.user.id);
-      const u = fresh ? { ...fresh } : session.user;
-      delete u.password;
-      setUser(u);
-      setIsAuthenticated(true);
-    } else {
-      setUser(null);
-      setIsAuthenticated(false);
-    }
-    setIsLoadingAuth(false);
-    setAuthChecked(true);
-  }, []);
-
-  useEffect(() => { checkUserAuth(); }, [checkUserAuth]);
-
-  const login = useCallback(async (email, password) => {
-    const users = loadUsers();
-    const cleanEmail = email.trim().toLowerCase();
-    const found = users.find(
-      (u) =>
-        (u.email.toLowerCase() === cleanEmail ||
-          (cleanEmail === 'admin@makings.com.gh' && u.email.toLowerCase() === 'admin@kingskitchen.com.gh') ||
-          (cleanEmail === 'admin@kingskitchen.com.gh' && u.email.toLowerCase() === 'admin@makings.com.gh')) &&
-        u.password === password
-    );
-    if (!found) throw new Error('Invalid email or password.');
-    const u = { ...found };
-    delete u.password;
+  const applySession = useCallback((token, nextUser) => {
+    if (token) setToken(token);
+    const u = sanitizeUser(nextUser);
     setUser(u);
-    setIsAuthenticated(true);
+    setIsAuthenticated(Boolean(u));
     setAuthChecked(true);
-    saveSession({ user: u });
+    setAuthError(null);
     return u;
   }, []);
 
-  const register = useCallback(async ({ email, password, full_name }) => {
-    const users = loadUsers();
-    if (users.find((u) => u.email.toLowerCase() === email.toLowerCase())) {
-      throw new Error('An account with this email already exists.');
+  const checkUserAuth = useCallback(async () => {
+    setIsLoadingAuth(true);
+    setIsLoadingPublicSettings(false);
+    const token = getToken();
+    if (!token) {
+      setUser(null);
+      setIsAuthenticated(false);
+      setAuthChecked(true);
+      setIsLoadingAuth(false);
+      return;
     }
-    const newUser = {
-      id: generateId(),
-      email,
-      password,
-      full_name,
-      role: 'user',
-      phone: '',
-      saved_addresses: [],
-      created_date: new Date().toISOString(),
-    };
-    users.push(newUser);
-    saveUsers(users);
-    return { pendingEmail: email };
-  }, []);
+    try {
+      const me = await api('/auth/me');
+      applySession(token, me);
+    } catch {
+      clearAuthStorage();
+      setUser(null);
+      setIsAuthenticated(false);
+      setAuthChecked(true);
+    } finally {
+      setIsLoadingAuth(false);
+    }
+  }, [applySession]);
 
-  const verifyOtp = useCallback(async ({ email, otpCode }) => {
-    // Simulate OTP verification — any 6-digit code works in dev
-    if (otpCode.length !== 6) throw new Error('Invalid code.');
-    const users = loadUsers();
-    const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (!found) throw new Error('User not found.');
-    const u = { ...found };
-    delete u.password;
-    setUser(u);
-    setIsAuthenticated(true);
-    setAuthChecked(true);
-    saveSession({ user: u });
-    return { access_token: 'sim_token' };
+  useEffect(() => {
+    checkUserAuth();
+  }, [checkUserAuth]);
+
+  const login = useCallback(async (email, password) => {
+    const payload = await api('/auth/login', {
+      method: 'POST',
+      auth: false,
+      body: { email: email.trim().toLowerCase(), password },
+    }); storeRefresh(payload);
+
+    const token = pickToken(payload);
+    let nextUser = pickUser(payload);
+    if (token) setToken(token);
+    if (!nextUser) nextUser = await api('/auth/me');
+    if (!token) throw new Error('Sign-in succeeded but no access token was returned.');
+    return applySession(token, nextUser);
+  }, [applySession]);
+
+  const register = useCallback(async ({ email, password, full_name, phone }) => {
+    const payload = await api('/auth/register', {
+      method: 'POST',
+      auth: false,
+      body: {
+        email: email.trim().toLowerCase(),
+        password,
+        full_name,
+      },
+    }); storeRefresh(payload);
+    const token = pickToken(payload);
+    if (token) {
+      setToken(token);
+      const nextUser = pickUser(payload) || (await api('/auth/me'));
+      applySession(token, nextUser);
+    } else {
+      await login(email, password);
+    }
+    if (phone?.trim()) {
+      const updated = await api('/auth/me', { method: 'PUT', body: { phone: phone.trim() } });
+      applySession(getToken(), updated);
+    }
+    return { pendingEmail: email };
+  }, [applySession, login]);
+
+  const verifyOtp = useCallback(async () => {
+    throw new Error('Email verification is not required.');
   }, []);
 
   const logout = useCallback(() => {
-    clearSession();
+    clearAuthStorage();
     setUser(null);
     setIsAuthenticated(false);
     setAuthChecked(false);
@@ -159,44 +138,36 @@ export function AuthProvider({ children }) {
   }, []);
 
   const updateMe = useCallback(async (data) => {
-    if (!user) throw new Error('Not authenticated');
-    const users = loadUsers();
-    const idx = users.findIndex((u) => u.id === user.id);
-    if (idx !== -1) {
-      users[idx] = { ...users[idx], ...data };
-      saveUsers(users);
-      const u = { ...users[idx] };
-      delete u.password;
-      setUser(u);
-      saveSession({ user: u });
-    }
-  }, [user]);
+    if (!getToken()) throw new Error('Not authenticated');
+    const updated = await api('/auth/me', { method: 'PUT', body: data });
+    applySession(getToken(), updated);
+    return sanitizeUser(updated);
+  }, [applySession]);
 
   const changePassword = useCallback(async ({ currentPassword, newPassword }) => {
-    if (!user) throw new Error('Not authenticated');
-    const users = loadUsers();
-    const found = users.find((u) => u.id === user.id);
-    if (!found || found.password !== currentPassword) throw new Error('Current password is incorrect.');
-    found.password = newPassword;
-    saveUsers(users);
-  }, [user]);
+    const payload = await api('/auth/change-password', {
+      method: 'POST',
+      body: { currentPassword, newPassword },
+    });
+    if (payload?.access_token) setToken(payload.access_token);
+    storeRefresh(payload);
+  }, []);
 
   const resetPasswordRequest = useCallback(async (email) => {
-    // Always show generic success (same as real flow for security)
+    await api('/auth/forgot-password', {
+      method: 'POST',
+      auth: false,
+      body: { email },
+    });
     return { success: true };
   }, []);
 
   const resetPassword = useCallback(async ({ resetToken, newPassword }) => {
-    // Simulate: the token encodes email (base64 in a real system)
-    // For demo, accept any token that looks like 'reset:email'
-    try {
-      const email = atob(resetToken);
-      const users = loadUsers();
-      const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-      if (found) { found.password = newPassword; saveUsers(users); }
-    } catch {
-      // silently succeed for demo
-    }
+    await api('/auth/reset-password', {
+      method: 'POST',
+      auth: false,
+      body: { token: resetToken, newPassword },
+    });
   }, []);
 
   return (

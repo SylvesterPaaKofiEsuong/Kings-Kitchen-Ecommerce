@@ -4,7 +4,6 @@ import { Lock, Mail, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { safeReturnTo } from '@/lib/authReturnTo';
 import AuthLayout from '@/components/AuthLayout';
-import GoogleIcon from '@/components/GoogleIcon';
 
 export default function Login() {
   const { login } = useAuth();
@@ -31,20 +30,6 @@ export default function Login() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    // Simulated Google OAuth login: logs in as demo user or admin
-    setLoading(true);
-    try {
-      await login('admin@kingskitchen.com.gh', 'admin123');
-      const returnTo = safeReturnTo();
-      navigate(returnTo, { replace: true });
-    } catch (err) {
-      setError('Google sign-in failed. Please use email and password.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <AuthLayout
       icon={<Lock className="h-6 w-6" />}
@@ -60,23 +45,6 @@ export default function Login() {
       }
     >
       <div className="space-y-6">
-        {/* Google OAuth Button */}
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          className="flex w-full items-center justify-center gap-3 border border-border bg-background py-3 text-sm font-medium transition-colors hover:bg-muted"
-        >
-          <GoogleIcon className="h-4 w-4" />
-          <span>Continue with Google</span>
-        </button>
-
-        <div className="relative flex items-center justify-center">
-          <div className="w-full border-t border-border" />
-          <span className="absolute bg-card px-3 font-mono text-[10px] uppercase text-muted-foreground">
-            or with email
-          </span>
-        </div>
-
         {error && (
           <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
             {error}

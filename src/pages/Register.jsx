@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, Phone, Loader2, KeyRound } from 'lucide-react';
+import { User, Mail, Lock, Phone, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { safeReturnTo } from '@/lib/authReturnTo';
 import AuthLayout from '@/components/AuthLayout';
-import GoogleIcon from '@/components/GoogleIcon';
 
 export default function Register() {
-  const { register, verifyOtp, updateMe, login } = useAuth();
+  const { register } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
@@ -15,9 +14,6 @@ export default function Register() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-
-  const [showOtp, setShowOtp] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -40,109 +36,16 @@ export default function Register() {
         email: email.trim(),
         password,
         full_name: fullName.trim(),
+        phone: phone.trim(),
       });
-      setShowOtp(true);
+      const returnTo = safeReturnTo();
+      navigate(returnTo, { replace: true });
     } catch (err) {
       setError(err?.message || 'Failed to create account.');
     } finally {
       setLoading(false);
     }
   };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    setError('');
-    if (otpCode.length !== 6) {
-      setError('Please enter a 6-digit verification code.');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await verifyOtp({ email: email.trim(), otpCode });
-      if (phone.trim()) {
-        await updateMe({ phone: phone.trim() });
-      }
-      const returnTo = safeReturnTo();
-      navigate(returnTo, { replace: true });
-    } catch (err) {
-      setError(err?.message || 'Invalid verification code.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    setLoading(true);
-    try {
-      await login('admin@kingskitchen.com.gh', 'admin123');
-      const returnTo = safeReturnTo();
-      navigate(returnTo, { replace: true });
-    } catch (err) {
-      setError('Google sign-up failed.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (showOtp) {
-    return (
-      <AuthLayout
-        icon={<KeyRound className="h-6 w-6" />}
-        title="Verify your account"
-        subtitle={`We sent a 6-digit code to ${email}.`}
-        footer={
-          <button
-            type="button"
-            onClick={() => setShowOtp(false)}
-            className="font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
-          >
-            ← Back to registration
-          </button>
-        }
-      >
-        <form onSubmit={handleVerifyOtp} className="space-y-6">
-
-          {error && (
-            <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
-              {error}
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="otp-input" className="field-label text-center">
-              Enter 6-Digit Code
-            </label>
-            <input
-              id="otp-input"
-              type="text"
-              maxLength={6}
-              value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="123456"
-              className="field-input text-center font-mono text-2xl tracking-[0.4em]"
-              autoFocus
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading || otpCode.length !== 6}
-            className="btn-primary w-full py-3.5 text-xs font-semibold"
-          >
-            {loading ? (
-              <span className="flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Verifying…
-              </span>
-            ) : (
-              'Verify & Activate Account'
-            )}
-          </button>
-        </form>
-      </AuthLayout>
-    );
-  }
 
   return (
     <AuthLayout
@@ -159,22 +62,6 @@ export default function Register() {
       }
     >
       <div className="space-y-6">
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          className="flex w-full items-center justify-center gap-3 border border-border bg-background py-3 text-sm font-medium transition-colors hover:bg-muted"
-        >
-          <GoogleIcon className="h-4 w-4" />
-          <span>Continue with Google</span>
-        </button>
-
-        <div className="relative flex items-center justify-center">
-          <div className="w-full border-t border-border" />
-          <span className="absolute bg-card px-3 font-mono text-[10px] uppercase text-muted-foreground">
-            or with details
-          </span>
-        </div>
-
         {error && (
           <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
             {error}

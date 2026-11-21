@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
-import { getNotifications, markAllRead, subscribe } from '@/lib/store-data';
+import { markAllRead, subscribe } from '@/lib/store-data';
 import { formatDateTime } from '@/lib/format';
 import { useAuth } from '@/lib/AuthContext';
 
@@ -11,9 +11,10 @@ export default function NotificationBell() {
   const ref = useRef(null);
 
   useEffect(() => {
-    getNotifications().then(setNotifications);
     const unsub = subscribe('Notification', (ev) => {
-      if (ev.type === 'create' && ev.data) {
+      if (ev.type === 'poll' && Array.isArray(ev.data)) {
+        setNotifications(ev.data);
+      } else if (ev.type === 'create' && ev.data) {
         setNotifications((prev) => [ev.data, ...prev]);
       }
     });

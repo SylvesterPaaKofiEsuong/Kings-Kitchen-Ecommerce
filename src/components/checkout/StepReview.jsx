@@ -9,12 +9,13 @@ export default function StepReview({
   deliveryAddress,
   pickupLocation,
   orderNote,
+  deliveryFee = DELIVERY_FEE,
   onBack,
   onNext,
   onEditStep,
 }) {
   const isDelivery = fulfillmentType === 'accra_delivery';
-  const shippingFee = isDelivery ? DELIVERY_FEE : 0;
+  const shippingFee = isDelivery ? deliveryFee : 0;
   const subtotal = items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0);
   const total = subtotal + shippingFee;
 

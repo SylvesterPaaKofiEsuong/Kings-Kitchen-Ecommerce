@@ -15,6 +15,7 @@ export default function StepFulfilment({
   deliveryAddress,
   pickupLocation,
   orderNote,
+  deliveryFee = DELIVERY_FEE,
   onChange,
   onNext,
   onBack,
@@ -80,7 +81,7 @@ export default function StepFulfilment({
 
           <div className="mt-6 border-t border-border pt-4">
             <p className="font-mono text-xs font-semibold text-[#2D4B73]">
-              {formatGHS(DELIVERY_FEE)}
+              {formatGHS(deliveryFee)}
             </p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
               Direct delivery to your doorstep · 1–3 business days

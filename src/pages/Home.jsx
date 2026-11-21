@@ -26,8 +26,16 @@ export default function Home() {
   const [featured, setFeatured] = useState(null);
 
   useEffect(() => {
-    getCategories().then(setCategories);
-    getProducts({ featured: true }).then(setFeatured);
+    getCategories()
+      .then(setCategories)
+      .catch((err) => console.error('[Home] Failed to load categories:', err));
+
+    getProducts({ featured: true })
+      .then(setFeatured)
+      .catch((err) => {
+        console.error('[Home] Failed to load featured products:', err);
+        setFeatured([]);
+      });
   }, []);
 
   return (

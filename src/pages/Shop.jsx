@@ -11,6 +11,7 @@ export default function Shop() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [allProducts, setAllProducts] = useState(null);
   const [categories, setCategories] = useState([]);
+  const [error, setError] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
   const [localQ, setLocalQ] = useState(searchParams.get('q') || '');
 
@@ -22,8 +23,20 @@ export default function Shop() {
   const brands = (searchParams.get('brands') || '').split(',').filter(Boolean);
 
   useEffect(() => {
-    getCategories().then(setCategories);
-    getProducts().then(setAllProducts);
+    getCategories()
+      .then(setCategories)
+      .catch((err) => console.error('[Shop] Failed to load categories:', err));
+
+    getProducts()
+      .then((data) => {
+        setAllProducts(data);
+        setError(null);
+      })
+      .catch((err) => {
+        console.error('[Shop] Failed to load products:', err);
+        setError(err.message || 'Cannot load products from the backend.');
+        setAllProducts([]);
+      });
   }, []);
 
   const setParam = (key, value) => {
@@ -165,7 +178,28 @@ export default function Shop() {
 
         {/* Products grid */}
         <div className="flex-1">
-          {products === null ? (
+          {error ? (
+            <div className="border border-destructive/40 bg-destructive/10 p-6 text-destructive">
+              <p className="font-mono text-sm font-semibold uppercase tracking-wider">Backend Connection Error</p>
+              <p className="mt-2 text-sm">{error}</p>
+              <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+                Target endpoint: http://localhost:5216/api/products
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setAllProducts(null);
+                  getProducts()
+                    .then((d) => { setAllProducts(d); setError(null); })
+                    .catch((e) => { setError(e.message); setAllProducts([]); });
+                }}
+                className="btn-outline mt-4"
+              >
+                Retry
+              </button>
+            </div>
+          ) : products === null ? (
             <ProductGridSkeleton count={9} columns={3} />
           ) : products.length === 0 ? (
             <EmptyState

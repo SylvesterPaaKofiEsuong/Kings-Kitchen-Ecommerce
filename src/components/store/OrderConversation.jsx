@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Send } from 'lucide-react';
-import { getMessages, sendMessage, subscribe } from '@/lib/store-data';
+import { sendMessage, subscribe } from '@/lib/store-data';
 import { formatDateTime } from '@/lib/format';
 
 export default function OrderConversation({ orderId, customerName, isAdminSide = false, customerEmail }) {
@@ -10,14 +10,15 @@ export default function OrderConversation({ orderId, customerName, isAdminSide =
   const scrollRef = useRef(null);
 
   useEffect(() => {
-    getMessages(orderId).then(setMessages);
     const unsub = subscribe('OrderMessage', (ev) => {
-      if (ev.type === 'create' && ev.data && ev.data.order_id === orderId) {
+      if (ev.type === 'poll' && Array.isArray(ev.data)) {
+        setMessages(ev.data);
+      } else if (ev.type === 'create' && ev.data && ev.data.order_id === orderId) {
         setMessages((prev) =>
           prev.some((m) => m.id === ev.data.id) ? prev : [...prev, ev.data]
         );
       }
-    });
+    }, { orderId });
     return unsub;
   }, [orderId]);
 
