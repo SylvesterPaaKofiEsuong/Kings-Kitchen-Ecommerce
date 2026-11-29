@@ -1,61 +1,68 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
-import { getOrder, getOrderItems, updateOrder } from '@/lib/store-data';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useParams, useLocation, Link } from 'react-router-dom';
+import { CheckCircle2, Loader2, ArrowRight, CreditCard, RefreshCw, AlertCircle } from 'lucide-react';
+import { getOrder, startPayment } from '@/lib/store-data';
 import { formatGHS, formatDateTime } from '@/lib/format';
 import StatusBadge from '@/components/store/StatusBadge';
 
 export default function OrderConfirmation() {
   const { id } = useParams();
+  const location = useLocation();
   const [order, setOrder] = useState(null);
-  const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [retryingPay, setRetryingPay] = useState(false);
+  const [payError, setPayError] = useState(location.state?.paymentError || '');
 
-  // Load order data
+  const loadOrder = useCallback(async () => {
+    try {
+      const o = await getOrder(id);
+      if (o) setOrder(o);
+      return o;
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
   useEffect(() => {
     let mounted = true;
+    let timer = null;
 
-    async function load() {
-      try {
-        const o = await getOrder(id);
-        if (!o || !mounted) return;
-        setOrder(o);
-        const orderItems = await getOrderItems(id);
-        if (mounted) setItems(orderItems);
+    async function init() {
+      const o = await loadOrder();
+      if (!mounted || !o) return;
 
-        // Simulation for Paystack payment verification
-        if (o.payment_status === 'pending') {
-          // Phase 1: Processing after 1.4s
-          setTimeout(async () => {
-            if (!mounted) return;
-            const updated1 = await updateOrder(id, { payment_status: 'processing' });
-            if (mounted) setOrder(updated1);
-
-            // Phase 2: Paid & Confirmed after 2.4s
-            setTimeout(async () => {
-              if (!mounted) return;
-              const trackingEntry = {
-                stage: 'payment_confirmed',
-                timestamp: new Date().toISOString(),
-                note: "Payment verified by King's Kitchen (Paystack)",
-              };
-              const updated2 = await updateOrder(id, {
-                payment_status: 'paid',
-                order_status: 'confirmed',
-                tracking: [...(updated1.tracking || []), trackingEntry],
-              });
-              if (mounted) setOrder(updated2);
-            }, 2400);
-          }, 1400);
-        }
-      } finally {
-        if (mounted) setLoading(false);
+      // If Paystack webhook is still settling a 'processing' payment, poll gently
+      if (o.payment_status === 'processing') {
+        timer = setInterval(async () => {
+          const fresh = await getOrder(id);
+          if (!mounted || !fresh) return;
+          setOrder(fresh);
+          if (fresh.payment_status !== 'processing' && timer) {
+            clearInterval(timer);
+            timer = null;
+          }
+        }, 4000);
       }
     }
 
-    load();
-    return () => { mounted = false; };
-  }, [id]);
+    init();
+    return () => {
+      mounted = false;
+      if (timer) clearInterval(timer);
+    };
+  }, [id, loadOrder]);
+
+  const handlePayNow = async () => {
+    if (!order) return;
+    setRetryingPay(true);
+    setPayError('');
+    try {
+      await startPayment(order.id);
+    } catch (err) {
+      setPayError(err?.message || 'Could not initialize Paystack payment. Please try again.');
+      setRetryingPay(false);
+    }
+  };
 
   if (loading || !order) {
     return (
@@ -65,25 +72,66 @@ export default function OrderConfirmation() {
     );
   }
 
-  const isPending = order.payment_status === 'pending' || order.payment_status === 'processing';
+  const items = order.items ?? [];
+  const isPaid = order.payment_status === 'paid';
+  const isProcessing = order.payment_status === 'processing';
+  const canPay = !isPaid && order.order_status === 'pending_payment';
   const firstName = order.customer_name ? order.customer_name.split(' ')[0] : 'Customer';
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-12 md:py-16">
-      {isPending ? (
+      {!isPaid ? (
         <div className="border border-border bg-card p-8 md:p-12 text-center shadow-sm">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-border bg-secondary mb-6">
-            <Loader2 className="h-7 w-7 animate-spin text-[#2D4B73]" />
+            {isProcessing ? (
+              <Loader2 className="h-7 w-7 animate-spin text-[#2D4B73]" />
+            ) : (
+              <AlertCircle className="h-7 w-7 text-amber-700" />
+            )}
           </div>
-          <p className="kicker mb-2">Connecting to payment provider…</p>
+          <p className="kicker mb-2">
+            {isProcessing ? 'Awaiting Paystack Confirmation' : 'Payment Required'}
+          </p>
           <h1 className="font-display text-2xl font-medium tracking-tight md:text-3xl">
-            Payment is being verified.
+            {isProcessing
+              ? 'Payment is being verified.'
+              : `Order #${order.order_number} is awaiting payment.`}
           </h1>
           <p className="mt-3 text-sm text-muted-foreground max-w-md mx-auto">
-            We are confirming the transaction with Paystack. This page updates automatically — please keep it open.
+            {isProcessing
+              ? 'If you completed payment on Paystack, this page updates automatically once verified. You can also retry payment below if you closed the checkout window.'
+              : 'Complete your payment via Paystack so our team can confirm and prepare your order.'}
           </p>
-          <div className="mt-8 border-t border-border pt-6 font-mono text-xs text-muted-foreground">
-            Order Reference: #{order.order_number}
+
+          {payError && (
+            <p role="alert" className="mt-4 text-sm text-destructive">
+              {payError}
+            </p>
+          )}
+
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            {canPay && (
+              <button
+                type="button"
+                onClick={handlePayNow}
+                disabled={retryingPay}
+                className="btn-primary"
+              >
+                <CreditCard className="h-4 w-4" />
+                {retryingPay ? 'Redirecting to Paystack…' : `Pay ${formatGHS(order.total)} with Paystack`}
+              </button>
+            )}
+            <button type="button" onClick={loadOrder} className="btn-outline">
+              <RefreshCw className="h-4 w-4" />
+              Refresh Status
+            </button>
+          </div>
+
+          <div className="mt-8 border-t border-border pt-6 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-muted-foreground">
+            <span>Order Reference: #{order.order_number}</span>
+            <Link to={`/orders/${order.id}`} className="text-[#2D4B73] hover:underline">
+              View Order Details →
+            </Link>
           </div>
         </div>
       ) : (
@@ -114,8 +162,8 @@ export default function OrderConfirmation() {
               Order Specification
             </div>
             <div className="divide-y divide-border">
-              {items.map((item) => (
-                <div key={item.id} className="flex items-center justify-between p-4 sm:p-5">
+              {items.map((item, idx) => (
+                <div key={item.id || `${item.product_id}-${idx}`} className="flex items-center justify-between p-4 sm:p-5">
                   <div className="min-w-0 pr-4">
                     <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                       {item.brand}

@@ -43,10 +43,11 @@ const DOTS = {
   neutral: 'bg-muted-foreground',
 };
 
-export default function StatusBadge({ type, value }) {
+export default function StatusBadge({ type, value, status }) {
   const map = MAPS[type];
-  if (!map || !value) return null;
-  const [label, tone] = map[value] || [`${value}`, 'neutral'];
+  const resolved = value ?? status;
+  if (!map || !resolved) return null;
+  const [label, tone] = map[resolved] || [`${resolved}`, 'neutral'];
   return (
     <span
       className={`inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.15em] ${TONES[tone]}`}

@@ -224,8 +224,8 @@ export default function AdminOrderDetail() {
               Order Specification ({items.length} items)
             </div>
             <div className="divide-y divide-border">
-              {items.map((item) => (
-                <div key={item.id} className="flex items-center gap-4 p-4">
+              {items.map((item, idx) => (
+                <div key={item.id || `${item.product_id}-${idx}`} className="flex items-center gap-4 p-4">
                   <div className="h-14 w-14 shrink-0 overflow-hidden border border-border bg-muted">
                     {item.image_url ? (
                       <img src={item.image_url} alt={item.product_name} className="h-full w-full object-cover" />

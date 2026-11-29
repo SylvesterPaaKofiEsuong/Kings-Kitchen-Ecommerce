@@ -3,11 +3,11 @@ import { Truck, MapPin } from 'lucide-react';
 import { formatGHS } from '@/lib/format';
 import { DELIVERY_FEE } from '@/lib/store-data';
 
-const PICKUP_POINTS = [
-  'Osu Pickup Point — Accra Central',
-  'Tema Pickup Point — Community 1',
-  'Kumasi Pickup Point — Adum',
-  'Takoradi Pickup Point — Market Circle',
+const DEFAULT_PICKUP_POINTS = [
+  'Osu Pickup Point - Accra Central',
+  'Tema Community 1',
+  'Kumasi Adum',
+  'Takoradi Market Circle',
 ];
 
 export default function StepFulfilment({
@@ -16,11 +16,13 @@ export default function StepFulfilment({
   pickupLocation,
   orderNote,
   deliveryFee = DELIVERY_FEE,
+  pickupLocations = [],
   onChange,
   onNext,
   onBack,
   savedAddresses = [],
 }) {
+  const pickupPoints = pickupLocations?.length ? pickupLocations : DEFAULT_PICKUP_POINTS;
   const [error, setError] = useState('');
 
   const isDelivery = fulfillmentType === 'accra_delivery';
@@ -102,12 +104,12 @@ export default function StepFulfilment({
                 type="radio"
                 name="fulfillment"
                 checked={!isDelivery}
-                onChange={() =>
-                  onChange({
-                    fulfillmentType: 'pickup',
-                    pickupLocation: pickupLocation || PICKUP_POINTS[0],
-                  })
-                }
+                  onChange={() =>
+                    onChange({
+                      fulfillmentType: 'pickup',
+                      pickupLocation: pickupLocation || pickupPoints[0],
+                    })
+                  }
                 className="mt-0.5"
               />
               <div>
@@ -177,11 +179,11 @@ export default function StepFulfilment({
           </label>
           <select
             id="pickup-point"
-            value={pickupLocation || PICKUP_POINTS[0]}
+            value={pickupLocation || pickupPoints[0]}
             onChange={(e) => onChange({ pickupLocation: e.target.value })}
             className="field-input bg-card"
           >
-            {PICKUP_POINTS.map((point) => (
+            {pickupPoints.map((point) => (
               <option key={point} value={point}>
                 {point}
               </option>
