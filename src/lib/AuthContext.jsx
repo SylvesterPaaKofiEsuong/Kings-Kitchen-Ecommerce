@@ -3,9 +3,14 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import { api, clearAuthStorage, getToken, setRefreshToken, setToken } from '@/lib/api';
+
+/** Idle-timeout: auto-logout after 30 minutes of inactivity */
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'];
 
 const AuthContext = createContext(null);
 
@@ -169,6 +174,29 @@ export function AuthProvider({ children }) {
       body: { token: resetToken, newPassword },
     });
   }, []);
+
+  /* ── Idle-timeout: auto-logout after 30 min of inactivity ── */
+  const idleTimer = useRef(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const resetIdleTimer = () => {
+      if (idleTimer.current) clearTimeout(idleTimer.current);
+      idleTimer.current = setTimeout(() => {
+        logout();
+      }, IDLE_TIMEOUT_MS);
+    };
+
+    // Start the timer and attach activity listeners
+    resetIdleTimer();
+    ACTIVITY_EVENTS.forEach((evt) => window.addEventListener(evt, resetIdleTimer, { passive: true }));
+
+    return () => {
+      if (idleTimer.current) clearTimeout(idleTimer.current);
+      ACTIVITY_EVENTS.forEach((evt) => window.removeEventListener(evt, resetIdleTimer));
+    };
+  }, [isAuthenticated, logout]);
 
   return (
     <AuthContext.Provider
