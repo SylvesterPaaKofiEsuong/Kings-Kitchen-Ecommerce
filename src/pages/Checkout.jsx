@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ShieldCheck, ShoppingBag } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useCart } from '@/lib/cart-context';
-import { createOrderWithItems, DELIVERY_FEE, getDeliveryFee } from '@/lib/store-data';
+import { createOrderWithItems, DELIVERY_FEE, getDeliveryFee, getPickupLocations, startPayment } from '@/lib/store-data';
 import CheckoutBar from '@/components/checkout/CheckoutBar';
 import StepCustomer from '@/components/checkout/StepCustomer';
 import StepFulfilment from '@/components/checkout/StepFulfilment';
@@ -33,13 +33,20 @@ export default function Checkout() {
     user?.saved_addresses?.[0]?.address || ''
   );
   const [pickupLocation, setPickupLocation] = useState(
-    'Osu Pickup Point — Accra Central'
+    'Osu Pickup Point - Accra Central'
   );
+  const [pickupLocations, setPickupLocations] = useState([]);
   const [orderNote, setOrderNote] = useState('');
   const [deliveryFee, setDeliveryFee] = useState(DELIVERY_FEE);
 
   useEffect(() => {
     getDeliveryFee().then(setDeliveryFee);
+    getPickupLocations().then((locs) => {
+      if (locs?.length) {
+        setPickupLocations(locs);
+        setPickupLocation((prev) => (locs.includes(prev) ? prev : locs[0]));
+      }
+    });
   }, []);
 
   if (items.length === 0) {
@@ -97,7 +104,13 @@ export default function Checkout() {
       });
 
       clearCart();
-      navigate(`/order-confirmation/${order.id}`);
+      try {
+        await startPayment(order.id);
+      } catch (payErr) {
+        navigate(`/order-confirmation/${order.id}`, {
+          state: { paymentError: payErr?.message || 'Could not start Paystack payment.' },
+        });
+      }
     } catch (err) {
       setPaymentError(err?.message || 'Failed to place order. Please try again.');
       setPlacing(false);
@@ -157,6 +170,7 @@ export default function Checkout() {
                   pickupLocation={pickupLocation}
                   orderNote={orderNote}
                   deliveryFee={deliveryFee}
+                  pickupLocations={pickupLocations}
                   savedAddresses={user?.saved_addresses || []}
                   onChange={(updates) => {
                     if (updates.fulfillmentType !== undefined) setFulfillmentType(updates.fulfillmentType);

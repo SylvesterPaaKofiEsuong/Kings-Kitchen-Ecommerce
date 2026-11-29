@@ -10,10 +10,7 @@ import ScrollToTop from '@/components/ScrollToTop';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import PageNotFound from '@/lib/PageNotFound';
-import { createOrderWithItems, startPayment } from '@/lib/store-data';
-
-const order = await createOrderWithItems({ customer, items });
-await startPayment(order.id);          // sends the customer to Paystack
+import PaymentReturn from '@/pages/PaymentReturn';
 
 // Store Layout & Shared Components
 import StoreLayout from '@/components/store/StoreLayout';
@@ -40,7 +37,6 @@ import Login from '@/pages/Login';
 import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
-import PaymentReturn from '@/pages/PaymentReturn';
 
 
 // Admin Pages

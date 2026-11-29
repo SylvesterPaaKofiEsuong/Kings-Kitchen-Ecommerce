@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Package, MapPin, Truck } from 'lucide-react';
+import { ArrowLeft, Package, MapPin, Truck, CreditCard } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { getOrder, getOrderItems } from '@/lib/store-data';
+import { getOrder, startPayment } from '@/lib/store-data';
 import { formatGHS, formatDate, formatDateTime } from '@/lib/format';
 import StatusBadge from '@/components/store/StatusBadge';
 import TrackingTimeline from '@/components/store/TrackingTimeline';
@@ -15,6 +15,8 @@ export default function OrderDetail() {
   const [order, setOrder] = useState(null);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -25,20 +27,8 @@ export default function OrderDetail() {
           setOrder(null);
           return;
         }
-
-        // Ownership gate: viewer must be admin, or creator, or matching email
-        const isOwner =
-          user?.role === 'admin' ||
-          o.created_by_id === user?.id ||
-          (o.customer_email || '').toLowerCase() === (user?.email || '').toLowerCase();
-
-        if (isOwner) {
-          setOrder(o);
-          const oItems = await getOrderItems(id);
-          if (mounted) setItems(oItems);
-        } else {
-          setOrder(null);
-        }
+        setOrder(o);
+        setItems(o.items ?? []);
       } finally {
         if (mounted) setLoading(false);
       }
@@ -46,6 +36,18 @@ export default function OrderDetail() {
     load();
     return () => { mounted = false; };
   }, [id, user]);
+
+  const handlePayNow = async () => {
+    if (!order) return;
+    setPaying(true);
+    setPayError('');
+    try {
+      await startPayment(order.id);
+    } catch (err) {
+      setPayError(err?.message || 'Failed to start Paystack payment.');
+      setPaying(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -109,8 +111,24 @@ export default function OrderDetail() {
             <StatusBadge status={order.order_status} type="order" />
             <StatusBadge status={order.payment_status} type="payment" />
             <StatusBadge status={order.delivery_status} type="delivery" />
+            {order.payment_status !== 'paid' && order.order_status === 'pending_payment' && (
+              <button
+                type="button"
+                onClick={handlePayNow}
+                disabled={paying}
+                className="btn-primary py-1.5 px-3 text-xs"
+              >
+                <CreditCard className="h-3.5 w-3.5" />
+                {paying ? 'Redirecting…' : 'Complete Payment'}
+              </button>
+            )}
           </div>
         </div>
+        {payError && (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            {payError}
+          </p>
+        )}
       </div>
 
       {/* Main Grid: Left 7 cols, Right 5 cols */}
@@ -123,8 +141,8 @@ export default function OrderDetail() {
               Ordered Items ({items.length})
             </div>
             <div className="divide-y divide-border">
-              {items.map((item) => (
-                <div key={item.id} className="flex items-center gap-4 p-4 sm:p-5">
+              {items.map((item, idx) => (
+                <div key={item.id || `${item.product_id}-${idx}`} className="flex items-center gap-4 p-4 sm:p-5">
                   <div className="h-16 w-16 shrink-0 overflow-hidden border border-border bg-muted">
                     {item.image_url ? (
                       <img src={item.image_url} alt={item.product_name} className="h-full w-full object-cover" />

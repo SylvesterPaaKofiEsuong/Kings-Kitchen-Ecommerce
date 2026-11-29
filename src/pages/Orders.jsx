@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PackageOpen, ChevronRight } from 'lucide-react';
+import { PackageOpen, ChevronRight, AlertCircle, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { getOrders } from '@/lib/store-data';
 import { formatGHS, formatDate } from '@/lib/format';
@@ -11,25 +11,29 @@ export default function Orders() {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadOrders = useCallback(async () => {
+    if (!user) {
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const all = await getOrders();
+      setOrders(all);
+    } catch (err) {
+      setError(err?.message || 'Could not load your orders. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
 
   useEffect(() => {
-    getOrders().then((all) => {
-      // Customer sees only their own orders (by ID or email match) unless admin
-      if (user?.role === 'admin') {
-        setOrders(all);
-      } else if (user) {
-        const mine = all.filter(
-          (o) =>
-            o.created_by_id === user.id ||
-            (o.customer_email || '').toLowerCase() === (user.email || '').toLowerCase()
-        );
-        setOrders(mine);
-      } else {
-        setOrders([]);
-      }
-      setLoading(false);
-    });
-  }, [user]);
+    loadOrders();
+  }, [loadOrders]);
 
   if (loading) {
     return (
@@ -43,6 +47,25 @@ export default function Orders() {
             <div key={i} className="h-24 border border-border bg-card animate-pulse" />
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container mx-auto px-4 py-16 md:px-8">
+        <EmptyState
+          icon={<AlertCircle className="h-10 w-10 text-destructive" strokeWidth={1.5} />}
+          kicker="Customer Dashboard"
+          title="Unable to load orders."
+          description={error}
+          action={
+            <button type="button" onClick={loadOrders} className="btn-primary mt-6">
+              <RefreshCw className="h-4 w-4" />
+              Try Again
+            </button>
+          }
+        />
       </div>
     );
   }
