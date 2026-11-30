@@ -12,7 +12,7 @@ function apiBase() {
 
 function read(key) {
   try {
-    return localStorage.getItem(key);
+    return sessionStorage.getItem(key);
   } catch {
     return null;
   }
@@ -20,8 +20,8 @@ function read(key) {
 
 function write(key, value) {
   try {
-    if (value) localStorage.setItem(key, value);
-    else localStorage.removeItem(key);
+    if (value) sessionStorage.setItem(key, value);
+    else sessionStorage.removeItem(key);
   } catch {
     /* ignore quota / private mode */
   }
@@ -36,10 +36,17 @@ export function clearAuthStorage() {
   setToken(null);
   setRefreshToken(null);
   try {
+    // Clean up any legacy keys from both storages
+    sessionStorage.removeItem('kingskitchen_auth_v1');
+    sessionStorage.removeItem('makings_auth_v1');
+    sessionStorage.removeItem('kingskitchen_users_v1');
+    sessionStorage.removeItem('makings_users_v1');
     localStorage.removeItem('kingskitchen_auth_v1');
     localStorage.removeItem('makings_auth_v1');
     localStorage.removeItem('kingskitchen_users_v1');
     localStorage.removeItem('makings_users_v1');
+    localStorage.removeItem('kingskitchen_token_v1');
+    localStorage.removeItem('kingskitchen_refresh_v1');
   } catch {
     /* ignore */
   }
