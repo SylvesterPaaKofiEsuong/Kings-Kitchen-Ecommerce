@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { apiBase } from '@/lib/api';
 import { getCategories, getProducts, filterProducts } from '@/lib/store-data';
 import ProductCard from '@/components/store/ProductCard';
 import FilterPanel from '@/components/store/FilterPanel';
@@ -183,7 +184,7 @@ export default function Shop() {
               <p className="font-mono text-sm font-semibold uppercase tracking-wider">Backend Connection Error</p>
               <p className="mt-2 text-sm">{error}</p>
               <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-                Target endpoint: http://localhost:5216/api/products
+                Target endpoint: {apiBase()}/products
               </p>
               <button
                 type="button"

@@ -5,7 +5,7 @@ export const REFRESH_KEY = 'kingskitchen_refresh_v1';
 
 const DEFAULT_BASE = 'http://localhost:5216/api';
 
-function apiBase() {
+export function apiBase() {
   const raw = import.meta.env.VITE_API_BASE_URL || DEFAULT_BASE;
   return String(raw).replace(/\/$/, '');
 }
