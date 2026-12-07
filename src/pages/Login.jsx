@@ -20,9 +20,13 @@ export default function Login() {
     setLoading(true);
 
     try {
-      await login(email.trim(), password);
+      const signedInUser = await login(email.trim(), password);
       const returnTo = safeReturnTo();
-      navigate(returnTo, { replace: true });
+      const destination =
+        signedInUser?.role === 'admin' && !returnTo.startsWith('/admin')
+          ? '/admin'
+          : returnTo;
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err?.message || 'Invalid email or password.');
     } finally {

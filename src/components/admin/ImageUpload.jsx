@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Upload, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { api } from '@/lib/api';
 
 export default function ImageUpload({ value, onChange }) {
   const fileInputRef = useRef(null);
@@ -8,6 +9,7 @@ export default function ImageUpload({ value, onChange }) {
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     // Validate size (< 5MB)
@@ -20,19 +22,16 @@ export default function ImageUpload({ value, onChange }) {
     setError('');
 
     try {
-      // Simulate file upload or convert to Data URL for instant preview & persistence
-      const reader = new FileReader();
-      reader.onload = () => {
-        onChange(reader.result);
-        setUploading(false);
-      };
-      reader.onerror = () => {
-        setError('Failed to read image file.');
-        setUploading(false);
-      };
-      reader.readAsDataURL(file);
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await api('/uploads/images', { method: 'POST', body: formData });
+      if (!res?.url) {
+        throw new Error('Upload succeeded but no image URL was returned.');
+      }
+      onChange(res.url);
     } catch (err) {
-      setError('Error uploading file.');
+      setError(err?.message || 'Error uploading file.');
+    } finally {
       setUploading(false);
     }
   };

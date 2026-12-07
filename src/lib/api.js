@@ -12,7 +12,7 @@ export function apiBase() {
 
 function read(key) {
   try {
-    return localStorage.getItem(key);
+    return sessionStorage.getItem(key);
   } catch {
     return null;
   }
@@ -20,8 +20,8 @@ function read(key) {
 
 function write(key, value) {
   try {
-    if (value) localStorage.setItem(key, value);
-    else localStorage.removeItem(key);
+    if (value) sessionStorage.setItem(key, value);
+    else sessionStorage.removeItem(key);
   } catch {
     /* ignore quota / private mode */
   }
@@ -36,10 +36,17 @@ export function clearAuthStorage() {
   setToken(null);
   setRefreshToken(null);
   try {
+    // Clean up any legacy keys from both storages
+    sessionStorage.removeItem('kingskitchen_auth_v1');
+    sessionStorage.removeItem('makings_auth_v1');
+    sessionStorage.removeItem('kingskitchen_users_v1');
+    sessionStorage.removeItem('makings_users_v1');
     localStorage.removeItem('kingskitchen_auth_v1');
     localStorage.removeItem('makings_auth_v1');
     localStorage.removeItem('kingskitchen_users_v1');
     localStorage.removeItem('makings_users_v1');
+    localStorage.removeItem('kingskitchen_token_v1');
+    localStorage.removeItem('kingskitchen_refresh_v1');
   } catch {
     /* ignore */
   }
@@ -84,8 +91,9 @@ export class HttpError extends Error {
 const NETWORK_MESSAGE = 'Cannot reach the store API. Check that the backend is running.';
 
 async function send(path, { method = 'GET', body, token } = {}) {
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   const headers = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !isFormData) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const url = `${apiBase()}${path.startsWith('/') ? path : `/${path}`}`;
@@ -93,7 +101,7 @@ async function send(path, { method = 'GET', body, token } = {}) {
     return await fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(toCamel(body)),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(toCamel(body)),
     });
   } catch {
     throw new Error(NETWORK_MESSAGE);
