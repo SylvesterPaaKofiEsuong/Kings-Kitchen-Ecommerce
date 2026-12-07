@@ -91,8 +91,9 @@ export class HttpError extends Error {
 const NETWORK_MESSAGE = 'Cannot reach the store API. Check that the backend is running.';
 
 async function send(path, { method = 'GET', body, token } = {}) {
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   const headers = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !isFormData) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const url = `${apiBase()}${path.startsWith('/') ? path : `/${path}`}`;
@@ -100,7 +101,7 @@ async function send(path, { method = 'GET', body, token } = {}) {
     return await fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(toCamel(body)),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(toCamel(body)),
     });
   } catch {
     throw new Error(NETWORK_MESSAGE);
