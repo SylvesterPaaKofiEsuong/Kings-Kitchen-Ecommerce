@@ -9,13 +9,17 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
     setLoading(true);
     try {
       await resetPasswordRequest(email.trim());
       setSubmitted(true);
+    } catch (err) {
+      setError(err?.message || 'Unable to send reset link. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -49,6 +53,11 @@ export default function ForgotPassword() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+              {error}
+            </div>
+          )}
           <div>
             <label htmlFor="reset-email" className="field-label">Email Address</label>
             <div className="relative">

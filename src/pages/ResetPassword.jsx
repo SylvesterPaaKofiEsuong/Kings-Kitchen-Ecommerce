@@ -57,7 +57,7 @@ export default function ResetPassword() {
     setLoading(true);
     try {
       await resetPassword({ resetToken: token, newPassword: password });
-      navigate('/login', { replace: true });
+      navigate('/login', { replace: true, state: { passwordReset: true } });
     } catch (err) {
       setError(err?.message || 'Failed to reset password.');
     } finally {

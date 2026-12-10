@@ -75,13 +75,13 @@ export default function Header() {
           {/* Cart */}
           <Link
             to="/cart"
-            className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.15em] text-foreground transition-colors hover:text-muted-foreground py-1.5 px-2 rounded-md hover:bg-muted/60"
+            className="relative flex items-center p-2 rounded-md text-foreground transition-colors hover:bg-muted/70"
             aria-label={`Cart, ${count} items`}
           >
             <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
             {count > 0 && (
-              <span className="bg-foreground px-1.5 py-0.5 font-mono text-[10px] text-background rounded-sm">
-                {count}
+              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 font-mono text-[9px] font-semibold leading-none text-background">
+                {count > 99 ? '99+' : count}
               </span>
             )}
           </Link>

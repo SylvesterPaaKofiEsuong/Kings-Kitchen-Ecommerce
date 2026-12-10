@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Lock, Mail, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { safeReturnTo } from '@/lib/authReturnTo';
@@ -8,6 +8,8 @@ import AuthLayout from '@/components/AuthLayout';
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const passwordReset = Boolean(location.state?.passwordReset);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,6 +47,11 @@ export default function Login() {
       }
     >
       <div className="space-y-6">
+        {passwordReset && !error && (
+          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
+            Your password has been updated. Sign in with your new password.
+          </div>
+        )}
         {error && (
           <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
             {error}

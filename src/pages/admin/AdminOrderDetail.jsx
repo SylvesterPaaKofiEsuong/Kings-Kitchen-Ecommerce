@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, FastForward, CheckCircle, Truck, MapPin } from 'lucide-react';
-import { getOrder, getOrderItems, updateOrder, createNotification } from '@/lib/store-data';
+import { getOrder, getOrderItems, updateOrder } from '@/lib/store-data';
 import { formatGHS, formatDate, formatDateTime } from '@/lib/format';
 import { useToast } from '@/lib/toast-context';
 import StatusBadge from '@/components/store/StatusBadge';
@@ -85,23 +85,23 @@ export default function AdminOrderDetail() {
 
   // Status updates
   const handleOrderStatusChange = async (newStatus) => {
-    const prev = order.order_status;
     const label = ORDER_STATUS_OPTIONS.find((o) => o.value === newStatus)?.label || newStatus;
 
-    const updated = await updateOrder(order.id, { order_status: newStatus });
-    setOrder(updated);
+    try {
+      const updated = await updateOrder(order.id, { order_status: newStatus });
+      setOrder(updated);
 
-    await createNotification({
-      title: `Order #${order.order_number} — ${label}`,
-      body: `Your order status has been updated to "${label}".`,
-      order_id: order.id,
-      customer_email: order.customer_email,
-    });
-
-    toast({
-      title: 'Order Status Updated',
-      description: `Marked as ${label}`,
-    });
+      toast({
+        title: 'Order Status Updated',
+        description: `Marked as ${label}`,
+      });
+    } catch (err) {
+      toast({
+        title: 'Update Failed',
+        description: err?.message || 'Could not update order status.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handlePaymentStatusChange = async (newStatus) => {
@@ -112,20 +112,21 @@ export default function AdminOrderDetail() {
       patchData.order_status = 'confirmed';
     }
 
-    const updated = await updateOrder(order.id, patchData);
-    setOrder(updated);
+    try {
+      const updated = await updateOrder(order.id, patchData);
+      setOrder(updated);
 
-    await createNotification({
-      title: `Order #${order.order_number} — Payment ${label}`,
-      body: `Your payment for order #${order.order_number} is now marked as "${label}".`,
-      order_id: order.id,
-      customer_email: order.customer_email,
-    });
-
-    toast({
-      title: 'Payment Status Updated',
-      description: `Marked as ${label}`,
-    });
+      toast({
+        title: 'Payment Status Updated',
+        description: `Marked as ${label}`,
+      });
+    } catch (err) {
+      toast({
+        title: 'Update Failed',
+        description: err?.message || 'Could not update payment status.',
+        variant: 'destructive',
+      });
+    }
   };
 
   // Advance delivery stage
@@ -134,16 +135,12 @@ export default function AdminOrderDetail() {
     setAdvancing(true);
 
     try {
-      const [statusKey, stageKey, stageLabel] = nextStage;
-      const trackingEntry = {
-        stage: stageKey,
-        timestamp: new Date().toISOString(),
-        note: stageNote.trim() || undefined,
-      };
+      const [statusKey, , stageLabel] = nextStage;
+      const note = stageNote.trim() || undefined;
 
       const patchData = {
         delivery_status: statusKey,
-        tracking: [...(order.tracking || []), trackingEntry],
+        note,
       };
 
       // Auto-complete order when final stage reached
@@ -155,16 +152,15 @@ export default function AdminOrderDetail() {
       setOrder(updated);
       setStageNote('');
 
-      await createNotification({
-        title: `Order #${order.order_number} — ${stageLabel}`,
-        body: stageNote.trim() || `Your order status is now "${stageLabel}".`,
-        order_id: order.id,
-        customer_email: order.customer_email,
-      });
-
       toast({
         title: 'Stage Advanced',
         description: `#${order.order_number} is now ${stageLabel}`,
+      });
+    } catch (err) {
+      toast({
+        title: 'Stage Update Failed',
+        description: err?.message || 'Could not advance delivery stage.',
+        variant: 'destructive',
       });
     } finally {
       setAdvancing(false);
