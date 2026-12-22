@@ -3,6 +3,7 @@ import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { Lock, Loader2, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import AuthLayout from '@/components/AuthLayout';
+import PasswordInput from '@/components/PasswordInput';
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -85,33 +86,25 @@ export default function ResetPassword() {
 
         <div>
           <label htmlFor="new-pw" className="field-label">New Password (Min. 8 characters)</label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-            <input
-              id="new-pw"
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="field-input pl-10"
-            />
-          </div>
+          <PasswordInput
+            id="new-pw"
+            showLockIcon
+            required
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
         </div>
 
         <div>
           <label htmlFor="confirm-pw" className="field-label">Confirm New Password</label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-            <input
-              id="confirm-pw"
-              type="password"
-              required
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="field-input pl-10"
-            />
-          </div>
+          <PasswordInput
+            id="confirm-pw"
+            showLockIcon
+            required
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+          />
         </div>
 
         <button

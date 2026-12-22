@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Lock, Mail, Loader2 } from 'lucide-react';
+import { Mail, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { safeReturnTo } from '@/lib/authReturnTo';
 import AuthLayout from '@/components/AuthLayout';
+import PasswordInput from '@/components/PasswordInput';
 
 export default function Login() {
   const { login } = useAuth();
@@ -85,15 +86,13 @@ export default function Login() {
                 Forgot password?
               </Link>
             </div>
-            <div className="relative mt-2">
-              <Lock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-              <input
+            <div className="mt-2">
+              <PasswordInput
                 id="login-password"
-                type="password"
+                showLockIcon
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="field-input pl-10"
               />
             </div>
           </div>

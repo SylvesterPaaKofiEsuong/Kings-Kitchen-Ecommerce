@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, Phone, Loader2 } from 'lucide-react';
+import { User, Mail, Phone, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { safeReturnTo } from '@/lib/authReturnTo';
 import AuthLayout from '@/components/AuthLayout';
+import PasswordInput from '@/components/PasswordInput';
 
 export default function Register() {
   const { register } = useAuth();
@@ -118,33 +119,25 @@ export default function Register() {
 
           <div>
             <label htmlFor="reg-password" className="field-label">Password (Min. 8 characters) *</label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-              <input
-                id="reg-password"
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="field-input pl-10"
-              />
-            </div>
+            <PasswordInput
+              id="reg-password"
+              showLockIcon
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
           </div>
 
           <div>
             <label htmlFor="reg-confirm" className="field-label">Confirm Password *</label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-              <input
-                id="reg-confirm"
-                type="password"
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="field-input pl-10"
-              />
-            </div>
+            <PasswordInput
+              id="reg-confirm"
+              showLockIcon
+              required
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
           </div>
 
           <button

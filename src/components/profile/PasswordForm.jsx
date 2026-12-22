@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
+import PasswordInput from '@/components/PasswordInput';
 
 export default function PasswordForm() {
   const { changePassword } = useAuth();
@@ -49,26 +50,22 @@ export default function PasswordForm() {
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <div>
           <label htmlFor="current-pw" className="field-label">Current Password</label>
-          <input
+          <PasswordInput
             id="current-pw"
-            type="password"
             required
             value={current}
             onChange={(e) => setCurrent(e.target.value)}
-            className="field-input"
           />
         </div>
 
         <div>
           <label htmlFor="new-pw" className="field-label">New Password</label>
-          <input
+          <PasswordInput
             id="new-pw"
-            type="password"
             required
             minLength={8}
             value={next}
             onChange={(e) => setNext(e.target.value)}
-            className="field-input"
           />
           <p className="mt-1 font-mono text-[10px] text-muted-foreground">
             Must be at least 8 characters.
@@ -77,13 +74,11 @@ export default function PasswordForm() {
 
         <div>
           <label htmlFor="confirm-pw" className="field-label">Confirm New Password</label>
-          <input
+          <PasswordInput
             id="confirm-pw"
-            type="password"
             required
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            className="field-input"
           />
         </div>
 
